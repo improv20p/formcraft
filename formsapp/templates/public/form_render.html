@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{% if form_obj %}{{ form_obj.name }}{% else %}Thanks{% endif %}{% endblock %}
+{% block content %}
+{% if thanks %}
+  <div class="bg-white border rounded p-4">
+    <h1 class="text-lg font-semibold mb-2">Thank you!</h1>
+    <p>Your response has been recorded.</p>
+  </div>
+{% elif form_obj %}
+  <div class="bg-white border rounded">
+    <div class="p-4 border-b">
+      <h1 class="text-lg font-semibold">{{ form_obj.name }}</h1>
+      <p class="text-sm text-gray-600">{{ form_obj.description }}</p>
+    </div>
+    <form method="post" class="p-4 space-y-4" id="publicForm">
+      {% csrf_token %}
+      {% for f in form_obj.fields.all %}
+        <div class="flex flex-col">
+          <label class="text-sm font-medium mb-1">{{ f.label }}{% if f.required %} *{% endif %}</label>
+          {% if f.type == 'UNIQUE_ID' %}
+            <input disabled class="px-3 py-2 rounded border bg-gray-100" placeholder="(Auto-generated)">
+          {% elif f.type == 'DATETIME' %}
+            <input type="datetime-local" name="field_{{ f.id }}" class="px-3 py-2 rounded border" {% if f.required %}required{% endif %}>
+          {% elif f.type == 'SHORT_TEXT' %}
+            <input type="text" name="field_{{ f.id }}" class="px-3 py-2 rounded border" placeholder="{{ f.config.placeholder }}" {% if f.required %}required{% endif %}>
+          {% elif f.type == 'LONG_TEXT' %}
+            <textarea name="field_{{ f.id }}" class="px-3 py-2 rounded border min-h-[120px]" placeholder="{{ f.config.placeholder }}" {% if f.required %}required{% endif %}></textarea>
+          {% elif f.type == 'LATITUDE' %}
+            <input type="number" step="any" inputmode="decimal" name="field_{{ f.id }}" class="px-3 py-2 rounded border" {% if f.required %}required{% endif %}>
+          {% elif f.type == 'LONGITUDE' %}
+            <input type="number" step="any" inputmode="decimal" name="field_{{ f.id }}" class="px-3 py-2 rounded border" {% if f.required %}required{% endif %}>
+          {% elif f.type == 'CONTACT' %}
+            <div class="grid grid-cols-1 gap-2">
+              <input type="text" name="field_{{ f.id }}_name" placeholder="Full name" class="px-3 py-2 rounded border">
+              <input type="email" name="field_{{ f.id }}_email" placeholder="Email" inputmode="email" class="px-3 py-2 rounded border">
+              <input type="tel" name="field_{{ f.id }}_phone" placeholder="Phone" inputmode="tel" class="px-3 py-2 rounded border">
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="text-xs text-gray-600">
+        <button type="button" class="underline" id="btnGeo">Share location (optional)</button>
+        <span id="geoStatus"></span>
+      </div>
+      <input type="hidden" name="geo_lat" id="geo_lat">
+      <input type="hidden" name="geo_lng" id="geo_lng">
+
+      <button class="w-full bg-blue-600 text-white py-2 rounded">Submit</button>
+    </form>
+  </div>
+  <script>
+    const btn=document.getElementById('btnGeo'), statusEl=document.getElementById('geoStatus');
+    btn?.addEventListener('click',()=>{
+      if(!navigator.geolocation){ statusEl.textContent=' not supported'; return; }
+      navigator.geolocation.getCurrentPosition(
+        p=>{ document.getElementById('geo_lat').value=p.coords.latitude; document.getElementById('geo_lng').value=p.coords.longitude; statusEl.textContent=' location captured.'; },
+        _=>{ statusEl.textContent=' location not shared.'; },
+        {enableHighAccuracy:false, timeout:5000}
+      );
+    });
+  </script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Submissions · {{ form_obj.name }}{% endblock %}
+{% block content %}
+<h1 class="text-lg font-semibold mb-4">Submissions: {{ form_obj.name }}</h1>
+<div class="bg-white border rounded">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="border-b">
+        <th class="text-left p-2">ID</th>
+        <th class="text-left p-2">Unique Code</th>
+        <th class="text-left p-2">Created</th>
+        <th class="p-2"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in submissions %}
+      <tr class="border-b">
+        <td class="p-2">#{{ s.id }}</td>
+        <td class="p-2">{{ s.unique_code|default:"-" }}</td>
+        <td class="p-2">{{ s.created_at }}</td>
+        <td class="p-2 text-right">
+          <a class="underline mr-2" href="{% url 'admin_submission_view' s.id %}">View/Edit</a>
+          <form method="post" action="{% url 'admin_submission_delete' s.id %}" class="inline">{% csrf_token %}
+            <button onclick="return confirm('Delete submission?')" class="underline text-red-600">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td class="p-3" colspan="4">No submissions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

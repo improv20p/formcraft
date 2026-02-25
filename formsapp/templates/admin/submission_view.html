@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load dict_extras %}
+{% block title %}Submission #{{ submission.id }}{% endblock %}
+{% block content %}
+<h1 class="text-lg font-semibold mb-4">Submission #{{ submission.id }}</h1>
+<form method="post" class="grid gap-4">
+  {% csrf_token %}
+  {% for f in form_obj.fields.all %}
+    {% with value=val_map|get_item:f.id %}
+    <div class="flex flex-col">
+      <label class="text-sm font-medium mb-1">{{ f.label }}</label>
+      {% if f.type == 'UNIQUE_ID' %}
+        <input name="field_{{ f.id }}" class="px-3 py-2 border rounded" value="{{ submission.unique_code|default_if_none:'' }}">
+      {% elif f.type == 'DATETIME' %}
+        <input type="datetime-local" name="field_{{ f.id }}" class="px-3 py-2 border rounded" value="{% if value.value_date %}{{ value.value_date|date:'Y-m-d\TH:i' }}{% endif %}">
+      {% elif f.type == 'SHORT_TEXT' %}
+        <input type="text" name="field_{{ f.id }}" class="px-3 py-2 border rounded" value="{{ value.value_text|default_if_none:'' }}">
+      {% elif f.type == 'LONG_TEXT' %}
+        <textarea name="field_{{ f.id }}" class="px-3 py-2 border rounded min-h-[100px]">{{ value.value_text|default_if_none:'' }}</textarea>
+      {% elif f.type == 'LATITUDE' or f.type == 'LONGITUDE' %}
+        <input type="number" step="any" name="field_{{ f.id }}" class="px-3 py-2 border rounded" value="{{ value.value_number|default_if_none:'' }}">
+      {% elif f.type == 'CONTACT' %}
+        {% with cj=value.value_json %}
+        <div class="grid gap-2">
+          <input type="text" name="field_{{ f.id }}_name" class="px-3 py-2 border rounded" value="{{ cj.name|default_if_none:'' }}">
+          <input type="email" name="field_{{ f.id }}_email" class="px-3 py-2 border rounded" value="{{ cj.email|default_if_none:'' }}">
+          <input type="tel" name="field_{{ f.id }}_phone" class="px-3 py-2 border rounded" value="{{ cj.phone|default_if_none:'' }}">
+        </div>
+        {% endwith %}
+      {% endif %}
+    </div>
+    {% endwith %}
+  {% endfor %}
+  <div class="flex gap-2">
+    <button class="bg-blue-600 text-white px-4 py-2 rounded">Save</button>
+    <a class="underline" href="{% url 'admin_submissions_list' form_obj.id %}">Back</a>
+  </div>
+</form>
+{% endblock %}

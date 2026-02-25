@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{% block title %}FormCraft10{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <header class="p-4 bg-white border-b">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <a href="/" class="font-semibold">FormCraft10</a>
+      <nav class="text-sm">
+        {% if request.user.is_authenticated %}
+          <a class="mr-3 underline" href="{% url 'admin_forms_list' %}">Admin</a>
+          <a class="underline" href="{% url 'logout' %}">Logout</a>
+        {% else %}
+          <a class="underline" href="{% url 'login' %}">Login</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto p-4">
+    {% for m in messages %}
+      <div class="p-2 mb-2 rounded {% if 'error' in m.tags %}bg-red-100{% else %}bg-green-100{% endif %}">{{ m }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="max-w-4xl mx-auto p-4 text-xs text-gray-500">
+    <p>No link should 404 here: unmatched paths show an "Under Development" page.</p>
+  </footer>
+</body>
+</html>

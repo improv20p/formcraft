@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Forms · Admin{% endblock %}
+{% block content %}
+<div class="flex justify-between items-center mb-4">
+  <h1 class="text-lg font-semibold">Forms</h1>
+  <a class="bg-blue-600 text-white px-3 py-2 rounded" href="{% url 'admin_form_new' %}">+ New Form</a>
+</div>
+<div class="bg-white border rounded">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="border-b">
+        <th class="text-left p-2">Name</th>
+        <th class="text-left p-2">Slug / Link</th>
+        <th class="text-left p-2">Published</th>
+        <th class="text-left p-2">Fields</th>
+        <th class="text-left p-2">Submissions</th>
+        <th class="p-2"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in forms %}
+      <tr class="border-b {% if not f.is_published %}bg-gray-50 text-gray-500{% endif %}">
+        <td class="p-2">{{ f.name }}</td>
+        <td class="p-2">
+          {% if f.is_published %}
+            <a class="underline mr-2" href="/forms/{{ f.slug }}/">/forms/{{ f.slug }}/</a>
+          {% else %}
+            <span class="mr-2" title="Not published">/forms/{{ f.slug }}/</span>
+            <span class="text-[10px] uppercase tracking-wide bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded">Unpublished</span>
+          {% endif %}
+          <button type="button"
+                  class="ml-2 inline-flex items-center px-2 py-1 border rounded text-xs hover:bg-gray-100"
+                  onclick="copyFormLink('{{ f.slug }}', {{ f.id }})">Copy link</button>
+          <span id="copy-status-{{ f.id }}" class="ml-2 text-xs text-green-700 hidden">Copied!</span>
+        </td>
+        <td class="p-2">{{ f.is_published|yesno:"Yes,No" }}</td>
+        <td class="p-2">{{ f.fields.count }}</td>
+        <td class="p-2">{{ f.submissions.count }}</td>
+        <td class="p-2 text-right">
+          <a class="underline mr-2" href="{% url 'admin_form_edit' f.id %}">Edit</a>
+          <a class="underline mr-2" href="{% url 'admin_submissions_list' f.id %}">Submissions</a>
+          <a class="underline mr-2" href="{% url 'admin_export_csv' f.id %}">Export CSV</a>
+          <form method="post" action="{% url 'admin_form_delete' f.id %}" class="inline">{% csrf_token %}
+            <button onclick="return confirm('Delete this form?')" class="text-red-600 underline">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td class="p-3" colspan="6">No forms yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+  async function copyFormLink(slug, rowId){
+    const url = `${window.location.origin}/forms/${slug}/`;
+    try{
+      await navigator.clipboard.writeText(url);
+      const el = document.getElementById(`copy-status-${rowId}`);
+      if (el){ el.classList.remove('hidden'); setTimeout(()=>el.classList.add('hidden'), 1500); }
+    }catch(e){
+      alert('Unable to copy. Please copy manually: ' + url);
+    }
+  }
+</script>
+{% endblock %}

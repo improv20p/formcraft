@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Login · FormCraft10{% endblock %}
+{% block content %}
+<div class="max-w-sm mx-auto bg-white p-4 rounded border">
+  <form method="post" class="grid gap-3">
+    {% csrf_token %}
+    <div>
+      <label class="text-sm">Email or Username</label>
+      <input name="email" type="text" class="w-full border rounded px-3 py-2" required>
+    </div>
+    <div>
+      <label class="text-sm">Password</label>
+      <input name="password" type="password" class="w-full border rounded px-3 py-2" required>
+    </div>
+    <button class="w-full bg-blue-600 text-white rounded py-2">Login</button>
+  </form>
+</div>
+{% endblock %}

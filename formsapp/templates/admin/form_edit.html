@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ mode|capfirst }} Form{% endblock %}
+{% block content %}
+<h1 class="text-lg font-semibold mb-4">{{ mode|capfirst }} Form</h1>
+<noscript>
+  <div class="p-2 mb-2 rounded bg-yellow-100">The form builder requires JavaScript. Please enable it.</div>
+</noscript>
+<form method="post" class="grid gap-4" onsubmit="return onAdminFormSubmit(event)">
+  {% csrf_token %}
+  <div class="grid gap-2">
+    <input name="name" class="border rounded px-3 py-2" placeholder="Form name" value="{{ form_obj.name|default_if_none:'' }}">
+    <input name="slug" class="border rounded px-3 py-2" placeholder="Slug (public URL)" value="{{ form_obj.slug|default_if_none:'' }}">
+    <textarea name="description" class="border rounded px-3 py-2" placeholder="Description">{{ form_obj.description|default_if_none:'' }}</textarea>
+    <label class="text-sm flex items-center gap-2">
+      <input type="checkbox" name="is_published" {% if form_obj.is_published %}checked{% endif %}> Published
+    </label>
+  </div>
+
+  <div class="bg-white border rounded p-3">
+    <h2 class="font-medium mb-2">Fields</h2>
+    <div class="flex gap-2 overflow-x-auto mb-3">
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('UNIQUE_ID')">+ Unique ID</button>
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('DATETIME')">+ Date & Time</button>
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('SHORT_TEXT')">+ Short Text</button>
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('LONG_TEXT')">+ Long Text</button>
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('LATITUDE')">+ Latitude</button>
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('LONGITUDE')">+ Longitude</button>
+      <button type="button" class="px-3 py-2 border rounded" onclick="addField('CONTACT')">+ Contact</button>
+    </div>
+    <ul id="fieldList" class="flex flex-col gap-2"></ul>
+    <input type="hidden" name="fields_json" id="fields_json">
+  </div>
+
+  <div class="flex gap-2">
+    <button class="bg-blue-600 text-white px-4 py-2 rounded" type="submit">Save</button>
+    <a class="underline" href="{% url 'admin_forms_list' %}">Cancel</a>
+  </div>
+</form>
+
+{# JSON-safe embedding of fields from the server #}
+{% if fields is not None %}
+  {{ fields|json_script:"fc-fields-data" }}
+{% else %}
+  <script id="fc-fields-data" type="application/json">[]</script>
+{% endif %}
+
+<script>
+  // Parse preloaded fields safely from JSON script
+  const parsed = document.getElementById('fc-fields-data');
+  const fields = parsed ? JSON.parse(parsed.textContent || '[]') : [];
+
+  let submitting = false;
+
+  function render(){
+    const ul = document.getElementById('fieldList'); ul.innerHTML='';
+    fields.forEach((f,i)=>{
+      const li=document.createElement('li'); li.className='border rounded p-3 bg-white';
+      li.innerHTML=`
+        <div class='flex justify-between items-center'>
+          <strong>${f.type}</strong>
+          <div class='flex gap-2'>
+            <button type='button' class='px-2 border rounded' onclick='move(${i},-1)'>↑</button>
+            <button type='button' class='px-2 border rounded' onclick='move(${i},1)'>↓</button>
+            <button type='button' class='px-2 border rounded text-red-600' onclick='del(${i})'>✕</button>
+          </div>
+        </div>
+        <div class='mt-2 grid gap-2'>
+          <input class='px-2 py-1 border rounded' placeholder='Label' value='${f.label||f.type}' oninput='upd(${i},{label:this.value})'/>
+          <label class='text-sm flex items-center gap-2'>
+            <input type='checkbox' ${f.required?'checked':''} onchange='upd(${i},{required:this.checked})'/> Required
+          </label>
+          ${(f.type==='SHORT_TEXT'||f.type==='LONG_TEXT')?`<input class='px-2 py-1 border rounded' placeholder='Placeholder' value='${(f.config&&f.config.placeholder)||''}' oninput='upd(${i},{config:{...(fields[${i}].config||{}), placeholder:this.value}})'/>`:''}
+        </div>`;
+      ul.appendChild(li);
+    })
+  }
+  function addField(type){ fields.push({type, label:type, required:false, order:fields.length, config:{}}); render(); }
+  function move(i,d){ const j=i+d; if(j<0||j>=fields.length) return; [fields[i],fields[j]]=[fields[j],fields[i]]; render(); }
+  function del(i){ fields.splice(i,1); render(); }
+  function upd(i,patch){ fields[i]={...fields[i],...patch}; render(); }
+
+  function syncFields(){
+    document.getElementById('fields_json').value = JSON.stringify(fields.map((f,i)=>({...f, order:i})));
+    return true;
+  }
+  function onAdminFormSubmit(e){
+    if (submitting) { e.preventDefault(); return false; }
+    submitting = true;
+    document.querySelectorAll('button[type="submit"],button:not([type])').forEach(b=>b.disabled = true);
+    return syncFields();
+  }
+
+  render();
+</script>
+{% endblock %}
